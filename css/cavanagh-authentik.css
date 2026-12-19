@@ -1,6 +1,8 @@
 /* Cavanagh Family theme for authentik
-   Designed for current authentik branding/custom CSS support (2026).
-   Prefer variables and exposed parts; direct selectors are intentionally limited.
+   Target release: authentik 2026.11.1 (reviewed 19 December 2026).
+   Prefer authentik's semantic --ak-* tokens and exposed parts; PatternFly
+   variables and direct selectors are retained only as fallbacks or for
+   targeted fixes. See COMPATIBILITY.md before upgrading authentik.
 */
 
 :root {
@@ -11,10 +13,28 @@
   --cavanagh-charcoal: #151515;
   --cavanagh-black: #0c0c0d;
 
+  /* authentik 2026.11 semantic tokens. The design system ships these as
+     --ak-global--color--*, bridges them into PatternFly, and the 2026.11
+     documentation also names the shorter --ak-color-* aliases, which are set
+     here for forward compatibility. */
+  --ak-global--color--accent: var(--cavanagh-gold);
+  --ak-global--color--primary: var(--cavanagh-red);
+  --ak-global--color--primary--active: #741216;
+  --ak-global--color--link: var(--cavanagh-red);
+  --ak-global--color--link--hover: var(--cavanagh-oxblood);
+  --ak-color-accent: var(--cavanagh-gold);
+  --ak-color-primary: var(--cavanagh-red);
+  --ak-color-primary-hover: #741216;
+  --ak-color-link: var(--cavanagh-red);
+  --ak-color-link-hover: var(--cavanagh-oxblood);
+
+  /* Accent used by authentik's own sidebar, tabs and bookmarks. */
+  --ak-accent: var(--cavanagh-gold);
+
+  /* Legacy authentik variables kept for older 2026.x installations. */
   --ak-global--primary--100: var(--cavanagh-red);
   --ak-global--primary--200: #741216;
   --ak-global--primary--300: var(--cavanagh-oxblood);
-  --ak-accent: var(--cavanagh-gold);
 
   /* PatternFly fallbacks used by authentik */
   --pf-global--primary-color--100: var(--cavanagh-red);
@@ -28,6 +48,13 @@
 }
 
 html[data-theme="light"] {
+  --ak-global--color--surface: #fbf7ef;
+  --ak-global--color--surface--muted: var(--cavanagh-ivory);
+  --ak-global--color--ink: #231c18;
+  --ak-color-surface: #fbf7ef;
+  --ak-color-surface-muted: var(--cavanagh-ivory);
+  --ak-color-text: #231c18;
+
   --ak-global--BackgroundColor--100: var(--cavanagh-ivory);
   --ak-global--Color--100: #231c18;
   --pf-global--BackgroundColor--100: #fbf7ef;
@@ -37,6 +64,17 @@ html[data-theme="light"] {
 }
 
 html[data-theme="dark"] {
+  --ak-global--color--surface: var(--cavanagh-charcoal);
+  --ak-global--color--surface--muted: var(--cavanagh-black);
+  --ak-global--color--ink: #f6f0e5;
+  --ak-global--color--link: #d9b66e;
+  --ak-global--color--link--hover: #f0d79d;
+  --ak-color-surface: var(--cavanagh-charcoal);
+  --ak-color-surface-muted: var(--cavanagh-black);
+  --ak-color-text: #f6f0e5;
+  --ak-color-link: #d9b66e;
+  --ak-color-link-hover: #f0d79d;
+
   --ak-global--BackgroundColor--100: var(--cavanagh-charcoal);
   --ak-global--Color--100: #f6f0e5;
   --pf-global--BackgroundColor--100: var(--cavanagh-charcoal);
@@ -82,7 +120,7 @@ img.branding-logo {
   object-position: left center;
 }
 
-@media (max-width: 36rem) {
+@media (max-width: 36.25rem) {
   ak-flow-executor::part(branding),
   .pf-c-login__main-header.pf-c-brand,
   .pf-v5-c-login__main-header.pf-m-brand {
@@ -93,24 +131,24 @@ img.branding-logo {
   }
 }
 
-/* Authentik 2026.5 enables its wide content layout at 70rem. The iPad mini
-   landscape viewport sits just above that breakpoint but is too narrow for
-   the content panel, gap and background to share one row. Keep only that
-   transition band in a centred, single-panel grid. Larger iPads retain the
-   approved split layout. */
-@media (min-width: 70rem) and (max-width: 73.5rem) and (min-height: 35rem) {
-  ak-flow-executor[data-layout^="content"] {
+/* authentik enables its wide content layout at 70rem. In 2026.11 each panel is
+   36.25rem wide, so the content and artwork columns cannot share one row until
+   about 72.5rem; the iPad mini landscape viewport (about 70.8rem) sits inside
+   that gap. Keep only this transition band in a centred, single-panel grid.
+   Larger iPads retain the approved split layout.
+
+   Since authentik 2026.8 the grid is the exposed `login` part inside the flow
+   executor, not the ak-flow-executor host. The host still reflects the flow's
+   data-layout attribute, so it is used to select content_left/content_right. */
+@media (min-width: 70rem) and (max-width: 73.5rem) and (min-height: 27.5rem) {
+  ak-flow-executor[data-layout^="content"]::part(login) {
     --ak-c-login__main--brand-PaddingIdeal: 2.5rem;
     --ak-c-login__main--brand-PaddingMax: 3rem;
     --ak-c-login__main--footer-PaddingIdeal: 2rem;
     --ak-c-login__main--footer-PaddingMax: 2.5rem;
     --ak-c-login__footer--PaddingBlock: .5rem;
-    display: grid !important;
-    flex-flow: unset;
-    place-content: stretch;
-    gap: 0;
-    min-height: 100dvh;
-    grid-template-columns: 1fr [main] minmax(0, 35rem) 1fr;
+    grid-template-columns:
+      1fr [main] minmax(0, var(--ak-c-login--MaxWidth, 36.25rem)) 1fr;
     grid-template-rows:
       [header] minmax(.5rem, 1fr)
       [main] minmax(auto, min-content)
@@ -123,7 +161,7 @@ img.branding-logo {
 
   ak-flow-executor[data-layout^="content"]::part(main) {
     grid-area: main;
-    width: min(35rem, calc(100dvw - 2rem));
+    width: min(var(--ak-c-login--MaxWidth, 36.25rem), calc(100dvw - 2rem));
     justify-self: center;
     align-self: center;
   }
@@ -137,7 +175,7 @@ img.branding-logo {
 /* Compact-height phones such as the 375x667 iPhone SE need the full flow to
    remain reachable without clipping. These are authentik's own login spacing
    variables, so form controls and tap targets retain their normal size. */
-@media (max-width: 36rem) and (max-height: 44rem) {
+@media (max-width: 36.25rem) and (max-height: 44rem) {
   ak-flow-executor {
     --ak-c-login__main--brand-PaddingMin: .25rem;
     --ak-c-login__main--brand-PaddingIdeal: .35rem;
@@ -177,9 +215,9 @@ button[type="submit"]:hover {
   background: #741216;
 }
 
-/* Passkey action. Authentik 2026.5 renders the passwordless action in the form
-   body and social sources in the card footer. The compact fallback below keeps
-   the link usable without a box. Current browsers additionally use CSS anchor
+/* Passkey action. authentik 2026.5 through 2026.11 render the passwordless
+   action in the form body and social sources in the card footer. The compact
+   fallback below keeps the link usable without a box. Current browsers additionally use CSS anchor
    positioning to place it directly before the first social source. The
    original localized label remains in the DOM for screen readers. */
 a.pf-c-button[data-ouia-component-id="passwordless"] {
@@ -277,8 +315,8 @@ textarea:focus {
   box-shadow: 0 0 0 .18rem rgba(198,154,69,.22);
 }
 
-/* Authentik 2026.8+ appends a generated "Powered by authentik" item to the
-   flow footer. Hide only the generated final text item so configured Brand
+/* authentik 2026.8 and later (including 2026.11) append a generated
+   "Powered by authentik" item to the flow footer. Hide only the generated final text item so configured Brand
    footer links remain available. */
 ak-brand-links [part="list-item"][data-kind="text"]:last-child {
   display: none !important;
